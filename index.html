@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#FFF4E8">
+    <title>NHÍCH - Hành trình phát triển bản thân</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- HIỂN THỊ TRONG LÚC KIỂM TRA PHIÊN ĐĂNG NHẬP -->
+    <div class="app-loading" id="appLoading">
+        <div class="hero-icon">🌱</div>
+        <strong>NHÍCH đang chuẩn bị hành trình của bạn...</strong>
+        <span>Vui lòng đợi một chút nhé.</span>
+    </div>
+
+    <!-- MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ -->
+    <section class="auth-screen" id="authScreen" hidden>
+        <div class="auth-card">
+            <div class="auth-logo">🌱</div>
+            <h1>Chào mừng đến với NHÍCH!</h1>
+            <p>Bắt đầu từ những bước nhỏ để tạo nên thay đổi lớn.</p>
+            <div class="auth-brandline">“Bắt đầu dễ hơn, không bị bỏ rơi khi trì hoãn.”</div>
+
+            <div class="auth-tabs" role="tablist" aria-label="Tài khoản NHÍCH">
+                <button type="button" id="loginTab" class="active" onclick="setAuthMode('login')" role="tab" aria-selected="true">Đăng nhập</button>
+                <button type="button" id="registerTab" onclick="setAuthMode('register')" role="tab" aria-selected="false">Tạo tài khoản</button>
+            </div>
+
+            <div class="auth-form" id="loginForm">
+                <label for="loginEmail">Email</label>
+                <input type="email" id="loginEmail" placeholder="Nhập email của bạn" autocomplete="email">
+
+                <label for="loginPassword">Mật khẩu</label>
+                <input type="password" id="loginPassword" placeholder="Nhập mật khẩu" autocomplete="current-password">
+
+                <button type="button" onclick="loginUser()">Đăng nhập</button>
+                <button type="button" class="link-button" onclick="forgotPassword()">Quên mật khẩu?</button>
+            </div>
+
+            <div class="auth-form" id="registerForm" hidden>
+                <label for="authName">Tên hiển thị</label>
+                <input type="text" id="authName" placeholder="Bạn muốn NHÍCH gọi mình là gì?" maxlength="25" autocomplete="nickname">
+
+                <label for="registerEmail">Email</label>
+                <input type="email" id="registerEmail" placeholder="Nhập email của bạn" autocomplete="email">
+
+                <label for="registerPassword">Mật khẩu</label>
+                <input type="password" id="registerPassword" placeholder="Tạo mật khẩu (ít nhất 6 ký tự)" autocomplete="new-password">
+
+                <button type="button" onclick="registerUser()">Đăng ký tài khoản</button>
+            </div>
+
+            <p id="authMessage" aria-live="polite"></p>
+            <p class="auth-note">Dữ liệu hành trình của bạn được đồng bộ an toàn theo từng tài khoản, đồng thời có bản dự phòng trên trình duyệt.</p>
+        </div>
+    </section>
+
+    <!-- MÀN HÌNH ĐẶT LẠI MẬT KHẨU -->
+    <section id="resetPasswordScreen" class="auth-screen" hidden>
+        <div class="auth-card">
+            <div class="auth-logo">🔐</div>
+
+            <h1>Đặt lại mật khẩu</h1>
+            <p>Hãy tạo mật khẩu mới cho tài khoản NHÍCH của bạn.</p>
+
+            <form id="resetPasswordForm" class="auth-form">
+                <label for="newPassword">Mật khẩu mới</label>
+                <input type="password" id="newPassword" placeholder="Nhập mật khẩu mới" minlength="6" required autocomplete="new-password">
+
+                <label for="confirmNewPassword">Xác nhận mật khẩu</label>
+                <input type="password" id="confirmNewPassword" placeholder="Nhập lại mật khẩu mới" minlength="6" required autocomplete="new-password">
+
+                <button type="submit">Cập nhật mật khẩu</button>
+            </form>
+
+            <p id="resetPasswordMessage" aria-live="polite"></p>
+        </div>
+    </section>
+
+    <!-- BẢNG ĐIỀU KHIỂN: CHỈ HIỆN KHI ĐÃ ĐĂNG NHẬP -->
+    <main class="dashboard" id="dashboard" hidden>
+        <header class="page-header">
+            <h1>Hành trình của bạn</h1>
+            <p>Mỗi ngày một bước nhỏ, mỗi bước nhỏ một tiến bộ.</p>
+        </header>
+
+        <!-- TRẠNG THÁI ĐỒNG BỘ DỮ LIỆU (bấm để thử lại khi lỗi) -->
+        <div class="sync-status" id="syncStatus">
+            <span class="sync-dot"></span>
+            <span id="syncText">Đang kết nối...</span>
+        </div>
+
+        <!-- THANH ĐIỀU HƯỚNG -->
+        <nav class="main-nav" aria-label="Điều hướng chính">
+            <a href="#dashboard">🏠 Trang chủ</a>
+            <a href="#timerSection">⏱️ Bắt đầu</a>
+            <a href="#goalsSection">🎯 Mục tiêu</a>
+            <a href="#shopSection">🎁 Cửa hàng</a>
+            <a href="#weeklySection">📊 Thống kê</a>
+            <a href="#profileSection">👤 Hồ sơ</a>
+            <button class="logout-button" type="button" onclick="logoutUser()">Đăng xuất</button>
+        </nav>
+
+        <!-- THÔNG TIN NHÂN VẬT / XP / LEVEL -->
+        <section class="player-card">
+            <div class="player-info">
+                <div class="player-avatar">🌱</div>
+                <div>
+                    <h3 id="playerName">Người mới bắt đầu</h3>
+                    <p class="player-level">LEVEL 1 - Người bắt đầu</p>
+                </div>
+                <p class="player-title" id="playerTitle">🌱 Người bắt đầu</p>
+            </div>
+            <div class="xp-info"><span>⭐ KINH NGHIỆM</span><span id="xpText">0 / 100 XP</span></div>
+            <div class="xp-bar"><div class="xp-progress"></div></div>
+            <p class="xp-message" id="xpMessage">Cố lên! Bạn đang tiến bộ từng ngày.</p>
+        </section>
+
+        <!-- STREAK VÀ KHIÊN HỒI SINH -->
+        <section class="streak-card">
+            <h2>🔥 Chuỗi ngày của bạn</h2>
+            <div class="streak-number"><span id="streakCount">0</span><p>Ngày liên tiếp</p></div>
+            <p class="streak-message" id="streakMessage">Hãy bắt đầu hành trình hôm nay nhé!</p>
+            <p class="shield-info">🛡️ Khiên hồi sinh: <strong id="shieldCount">1</strong></p>
+            <div class="streak-days" id="streakDays"></div>
+        </section>
+
+        <!-- ĐỒNG HỒ BẮT ĐẦU -->
+        <section class="timer-card" id="timerSection">
+            <div class="timer-illustration">
+                <img src="images/timer-nhich.png"
+                     alt="Nhân vật cây mầm NHÍCH cổ vũ bạn bắt đầu"
+                     onerror="this.parentElement.hidden = true">
+            </div>
+            <h2>⏱️ Bắt đầu chỉ với 2 phút</h2>
+            <p class="section-description">
+                Bạn không cần hoàn thành tất cả. Chỉ cần bắt đầu!
+            </p>
+
+            <div class="timer-display" id="timerDisplay">02:00</div>
+
+            <div class="timer-setting">
+                <label for="timerMinutes">Thời gian (phút):</label>
+                <input type="number" id="timerMinutes" min="1" max="180" step="1" value="2" inputmode="numeric">
+            </div>
+
+            <p id="timerMessage">
+                Chọn một việc nhỏ và bắt đầu hành trình nhé!
+            </p>
+
+            <div class="timer-actions">
+                <button type="button" id="timerStartBtn" onclick="startTimer()">▶ Bắt đầu</button>
+                <button type="button" id="timerPauseBtn" onclick="pauseTimer()" disabled>⏸ Tạm dừng</button>
+                <button type="button" onclick="resetTimer()">↻ Làm lại</button>
+            </div>
+        </section>
+
+        <!-- NHIỆM VỤ HẰNG NGÀY -->
+        <section class="quests-card" id="questsSection">
+            <h2>🎯 Nhiệm vụ hôm nay</h2>
+            <p class="section-description">Hoàn thành nhiệm vụ để nhận kinh nghiệm.</p>
+            <div id="questList"></div>
+        </section>
+
+        <!-- MỤC TIÊU VÀ MICRO-TASK -->
+        <section class="goals-card" id="goalsSection">
+            <h2>🎯 Mục tiêu của tôi</h2>
+            <p class="section-description">Mỗi mục tiêu lớn bắt đầu từ một bước nhỏ.</p>
+            <div class="goal-form">
+                <input type="text" id="goalInput" placeholder="Ví dụ: Học tiếng Anh..." maxlength="120">
+                <button type="button" onclick="addGoal()">+ Thêm mục tiêu</button>
+            </div>
+            <div id="goalList"></div>
+        </section>
+
+        <!-- CỬA HÀNG PHẦN THƯỞNG -->
+        <section class="shop-card" id="shopSection">
+            <h2>🎁 Cửa hàng NHÍCH</h2>
+            <p>Dùng XP để đổi những vật phẩm hữu ích.</p>
+            <div class="shop-item">
+                <div>
+                    <h3>🛡️ Khiên hồi sinh</h3>
+                    <p>Bảo vệ Streak khi bạn bỏ lỡ một ngày.</p>
+                    <strong>50 XP</strong>
+                </div>
+                <button type="button" onclick="buyShield()">Đổi ngay</button>
+            </div>
+            <p id="shopMessage" aria-live="polite"></p>
+        </section>
+
+        <!-- THỐNG KÊ 7 NGÀY -->
+        <section class="weekly-card" id="weeklySection">
+            <h2>📊 Hành trình 7 ngày</h2>
+            <p class="weekly-description">Mỗi bước nhỏ đều đáng được ghi nhận!</p>
+            <div class="weekly-stats">
+                <div class="weekly-stat"><strong id="weeklyTasks">0</strong><span>Nhiệm vụ</span></div>
+                <div class="weekly-stat"><strong id="weeklyXP">0</strong><span>XP kiếm được</span></div>
+                <div class="weekly-stat"><strong id="weeklyDays">0</strong><span>Ngày hoạt động</span></div>
+            </div>
+            <h3>Hoạt động từng ngày</h3>
+            <div id="weeklyChart" class="weekly-chart"></div>
+        </section>
+
+        <!-- HUY HIỆU -->
+        <section class="badges-card">
+            <h2>🏆 Bộ sưu tập huy hiệu</h2>
+            <p class="section-description">Mỗi bước tiến nhỏ đều xứng đáng được ghi nhận.</p>
+            <div class="badges-list">
+                <div class="badge-item" id="badge-task"><div class="badge-icon">🎯</div><strong>Người hành động</strong><span>Hoàn thành 5 nhiệm vụ</span><small>Chưa mở khóa</small></div>
+                <div class="badge-item" id="badge-goal"><div class="badge-icon">🌱</div><strong>Người gieo hạt</strong><span>Tạo 3 mục tiêu</span><small>Chưa mở khóa</small></div>
+                <div class="badge-item" id="badge-level"><div class="badge-icon">⭐</div><strong>Người kiên trì</strong><span>Đạt LEVEL 2</span><small>Chưa mở khóa</small></div>
+            </div>
+        </section>
+
+        <!-- HỒ SƠ CÁ NHÂN -->
+        <section class="profile-card" id="profileSection">
+            <h2>👤 Hồ sơ của tôi</h2>
+            <div class="profile-header">
+                <div class="profile-avatar">🌱</div>
+                <div>
+                    <h3 id="profileName">Người dùng NHÍCH</h3>
+                    <p id="profileTitle">🌱 Người bắt đầu</p>
+                    <p id="profileEmail">Email tài khoản</p>
+                </div>
+            </div>
+            <div class="profile-edit">
+                <input type="text" id="usernameInput" placeholder="Nhập tên của bạn" maxlength="25">
+                <button type="button" onclick="saveProfileName()">Lưu tên</button>
+            </div>
+            <div class="profile-stats">
+                <div class="profile-stat"><strong id="profileXP">0</strong><span>Tổng XP</span></div>
+                <div class="profile-stat"><strong id="profileStreak">0</strong><span>Streak hiện tại</span></div>
+                <div class="profile-stat"><strong id="profileGoals">0</strong><span>Mục tiêu</span></div>
+                <div class="profile-stat"><strong id="profileTasks">0</strong><span>Nhiệm vụ hoàn thành</span></div>
+            </div>
+            <p class="profile-message">Mỗi ngày tiến một chút, bạn đang tốt hơn hôm qua!</p>
+        </section>
+
+        <footer class="page-footer"><p>NHÍCH – Bắt đầu dễ hơn, tiến bộ mỗi ngày. 💛</p></footer>
+    </main>
+
+    <!-- TẢI SUPABASE TRƯỚC, SAU ĐÓ TẢI CẤU HÌNH KẾT NỐI -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js"></script>
+
+    <!-- JAVASCRIPT CHO CÁC TÍNH NĂNG NHÍCH -->
+    <script>
+        // =====================================================
+        // 1. DỮ LIỆU VÀ TRẠNG THÁI
+        // =====================================================
+        const TABLE_NAME = "nhich_user_data";
+        const SYNC_ERROR_TEXT = "Chưa đồng bộ – bấm để thử lại";
+
+        function dateKey(date) {
+            return [
+                date.getFullYear(),
+                String(date.getMonth() + 1).padStart(2, "0"),
+                String(date.getDate()).padStart(2, "0")
+            ].join("-");
+        }
+
+        function getToday() {
+            return dateKey(new Date());
+        }
+
+        function createDefaultData(username = "Người dùng NHÍCH") {
+            return {
+                xp: 20,
+                completedTasks: 0,
+                goals: [],
+                streak: 0,
+                lastActiveDate: null,
+                activeDates: [],
+                streakShields: 1,
+                questDate: getToday(),
+                quests: [false, false, false],
+                activityLog: [],
+                unlockedBadges: [],
+                timerRewardDate: null,
+                savedAt: null,
+                username
+            };
+        }
+
+        let data = createDefaultData();
+        let currentXP = data.xp;
+        let knownLevel = 1;
+        let currentUser = null;
+        let currentStorageKey = null;
+        let cloudWritable = false;     // Chỉ ghi lên Supabase khi đã đọc được dữ liệu từ đó
+        let loadingUserId = null;
+
+        const levelRanks = [
+            { level: 1, xp: 0,    icon: "🌱", name: "Người bắt đầu" },
+            { level: 2, xp: 100,  icon: "🌿", name: "Người kiên trì" },
+            { level: 3, xp: 250,  icon: "🌳", name: "Người bền bỉ" },
+            { level: 4, xp: 500,  icon: "🔥", name: "Người bứt phá" },
+            { level: 5, xp: 1000, icon: "👑", name: "Người làm chủ" }
+        ];
+
+        const questTemplates = [
+            { icon: "📖", name: "Đọc sách 10 phút", reward: 10 },
+            { icon: "💧", name: "Uống đủ nước", reward: 10 },
+            { icon: "💡", name: "Học một điều mới", reward: 20 }
+        ];
+
+        const MICROTASK_XP = 5;
+
+        // =====================================================
+        // 2. TRẠNG THÁI ĐỒNG BỘ
+        // =====================================================
+        function setSyncStatus(status, message) {
+            const container = document.getElementById("syncStatus");
+            const text = document.getElementById("syncText");
+            if (!container || !text) return;
+
+            container.className = "sync-status " + status;
+            container.title = status === "error" ? "Bấm để thử lại" : "";
+            text.textContent = message;
+        }
+
+        async function retrySync() {
+            const container = document.getElementById("syncStatus");
+            if (!currentUser || !container.classList.contains("error")) return;
+
+            if (cloudWritable) {
+                await saveData();
+            } else {
+                await loadUserData(currentUser);
+            }
+        }
+
+        // =====================================================
+        // 3. TẢI / LƯU DỮ LIỆU
+        // =====================================================
+        function readLocalData(key) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : null;
+            } catch (error) {
+                return null;
+            }
+        }
+
+        // Chọn bản dữ liệu mới hơn giữa Supabase và trình duyệt
+        function pickNewerData(cloud, local) {
+            if (!cloud) return local;
+            if (!local) return cloud;
+
+            const cloudTime = Date.parse(cloud.savedAt) || 0;
+            const localTime = Date.parse(local.savedAt) || 0;
+            return localTime > cloudTime ? local : cloud;
+        }
+
+        function normalizeData(saved, profileName) {
+            const merged = { ...createDefaultData(profileName), ...(saved || {}) };
+
+            merged.goals = (Array.isArray(merged.goals) ? merged.goals : []).map(goal => ({
+                name: goal?.name || "Mục tiêu chưa đặt tên",
+                tasks: (Array.isArray(goal?.tasks) ? goal.tasks : [])
+                    .filter(task => task && typeof task.name === "string")
+                    .map(task => ({ name: task.name, done: Boolean(task.done) }))
+            }));
+
+            merged.activityLog = Array.isArray(merged.activityLog) ? merged.activityLog : [];
+            merged.activeDates = Array.isArray(merged.activeDates) ? merged.activeDates : [];
+            merged.unlockedBadges = Array.isArray(merged.unlockedBadges) ? merged.unlockedBadges : [];
+
+            merged.xp = Number.isFinite(Number(merged.xp)) ? Number(merged.xp) : 0;
+            merged.completedTasks = Number(merged.completedTasks) || 0;
+            merged.streak = Number(merged.streak) || 0;
+            merged.streakShields = Number.isFinite(Number(merged.streakShields))
+                ? Number(merged.streakShields)
+                : 1;
+
+            merged.quests = Array.isArray(merged.quests) ? merged.quests : [];
+            while (merged.quests.length < questTemplates.length) merged.quests.push(false);
+
+            if (!merged.username || !String(merged.username).trim()) {
+                merged.username = profileName;
+            }
+
+            return merged;
+        }
+
+        async function loadUserData(user) {
+            currentUser = user;
+            currentStorageKey = `nhichData_${user.id}`;
+
+            const profileName =
+                user.user_metadata?.display_name ||
+                user.email?.split("@")[0] ||
+                "Người dùng NHÍCH";
+
+            const localData = readLocalData(currentStorageKey);
+            let cloudData = null;
+            let cloudOk = false;
+
+            setSyncStatus("saving", "Đang tải dữ liệu...");
+
+            try {
+                const { data: result, error } = await window.supabaseClient
+                    .from(TABLE_NAME)
+                    .select("data")
+                    .eq("user_id", user.id)
+                    .maybeSingle();
+
+                if (error) throw error;
+
+                cloudData = result?.data || null;
+                cloudOk = true;
+            } catch (error) {
+                console.error("Không tải được dữ liệu Supabase:", error);
+            }
+
+            // Nếu chưa đọc được dữ liệu đám mây thì TUYỆT ĐỐI không ghi đè lên nó
+            cloudWritable = cloudOk;
+
+            data = normalizeData(pickNewerData(cloudData, localData), profileName);
+            currentXP = data.xp;
+            knownLevel = getRankInfo(currentXP).level;
+
+            loadData();
+
+            if (!cloudOk) setSyncStatus("error", SYNC_ERROR_TEXT);
+        }
+
+        let saveQueue = Promise.resolve();
+        let savePending = false;
+
+        function saveData() {
+            if (!currentUser || !currentStorageKey) return saveQueue;
+
+            data.xp = currentXP;
+            data.savedAt = new Date().toISOString();
+
+            // Bản dự phòng trên trình duyệt (luôn lưu)
+            try {
+                localStorage.setItem(currentStorageKey, JSON.stringify(data));
+            } catch (error) {
+                console.warn("Không lưu được vào trình duyệt:", error);
+            }
+
+            if (!cloudWritable) return saveQueue;
+
+            // Gộp nhiều lần gọi liên tiếp thành một lần ghi lên Supabase
+            if (savePending) return saveQueue;
+            savePending = true;
+
+            const userId = currentUser.id;
+
+            saveQueue = saveQueue
+                .then(async () => {
+                    savePending = false;
+
+                    if (!cloudWritable || !currentUser || currentUser.id !== userId) return;
+
+                    const snapshot = JSON.parse(JSON.stringify(data));
+                    setSyncStatus("saving", "Đang lưu dữ liệu...");
+
+                    const { error } = await window.supabaseClient
+                        .from(TABLE_NAME)
+                        .upsert({
+                            user_id: userId,
+                            data: snapshot,
+                            updated_at: new Date().toISOString()
+                        });
+
+                    if (error) throw error;
+
+                    setSyncStatus("saved", "Đã đồng bộ");
+                })
+                .catch(error => {
+                    savePending = false;
+                    console.error("Lỗi lưu dữ liệu Supabase:", error);
+                    setSyncStatus("error", SYNC_ERROR_TEXT);
+                });
+
+            return saveQueue;
+        }
+
+        // =====================================================
+        // 4. CHUYỂN MÀN HÌNH THEO PHIÊN ĐĂNG NHẬP
+        // =====================================================
+        window.handleSupabaseSession = async function (session) {
+            const user = session?.user || null;
+
+            if (!user) {
+                currentUser = null;
+                currentStorageKey = null;
+                cloudWritable = false;
+                loadingUserId = null;
+                resetAppState();
+                showScreen("auth");
+                return;
+            }
+
+            // Đang tải đúng tài khoản này rồi → bỏ qua (tránh tải trùng)
+            if (loadingUserId === user.id) return;
+
+            // Cùng tài khoản đang hiển thị → không tải lại
+            if (currentUser?.id === user.id && !document.getElementById("dashboard").hidden) return;
+
+            loadingUserId = user.id;
+            showScreen("loading");
+
+            try {
+                await loadUserData(user);
+                showScreen("dashboard");
+            } catch (error) {
+                console.error("Lỗi mở hành trình:", error);
+                showScreen("auth");
+                setAuthMessage("Không thể mở hành trình. Vui lòng đăng nhập lại.", "error");
+            } finally {
+                loadingUserId = null;
+            }
+        };
+
+        // Dọn trạng thái khi đăng xuất
+        function resetAppState() {
+            data = createDefaultData();
+            currentXP = data.xp;
+            knownLevel = 1;
+            stopTimerSilently();
+        }
+
+        // =====================================================
+        // 5. XP, LEVEL VÀ DANH HIỆU
+        // =====================================================
+        function getRankInfo(xp) {
+            let index = 0;
+            levelRanks.forEach((rank, i) => {
+                if (xp >= rank.xp) index = i;
+            });
+
+            const rank = levelRanks[index];
+            const next = levelRanks[index + 1] || null;
+
+            return {
+                rank,
+                next,
+                level: rank.level,
+                xpInLevel: xp - rank.xp,
+                xpNeeded: next ? next.xp - rank.xp : 0
+            };
+        }
+
+        function updatePlayerTitle() {
+            const { rank } = getRankInfo(currentXP);
+            const title = `${rank.icon} ${rank.name}`;
+            document.getElementById("playerTitle").textContent = title;
+            document.getElementById("profileTitle").textContent = title;
+        }
+
+        // Cộng/trừ XP rồi vẽ lại thanh kinh nghiệm
+        function earnXP(amount) {
+            currentXP = Math.max(0, currentXP + amount);
+
+            const info = getRankInfo(currentXP);
+
+            document.querySelector(".player-level").textContent =
+                `LEVEL ${info.level} - ${info.rank.name}`;
+
+            if (info.next) {
+                const percent = Math.min(100, (info.xpInLevel / info.xpNeeded) * 100);
+                document.getElementById("xpText").textContent = `${info.xpInLevel} / ${info.xpNeeded} XP`;
+                document.querySelector(".xp-progress").style.width = percent + "%";
+                document.getElementById("xpMessage").textContent =
+                    `Còn ${info.next.xp - currentXP} XP nữa để lên LEVEL ${info.level + 1}. Cố lên!`;
+            } else {
+                document.getElementById("xpText").textContent = `${currentXP} XP – Cấp tối đa`;
+                document.querySelector(".xp-progress").style.width = "100%";
+                document.getElementById("xpMessage").textContent = "Bạn đã đạt cấp cao nhất. Thật tuyệt vời!";
+            }
+
+            updatePlayerTitle();
+            updateBadges();
+            saveData();
+            renderProfile();
+
+            // So với cấp đã biết trước đó (đúng cả khi XP được cộng trực tiếp rồi gọi earnXP(0))
+            const leveledUp = info.level > knownLevel;
+            knownLevel = info.level;
+
+            if (leveledUp) {
+                setTimeout(() => alert(`🎉 Chúc mừng! Bạn đã lên LEVEL ${info.level} - ${info.rank.name}!`), 50);
+            }
+        }
+
+        // =====================================================
+        // 6. CỬA HÀNG PHẦN THƯỞNG
+        // =====================================================
+        function buyShield() {
+            const shieldPrice = 50;
+
+            if (currentXP < shieldPrice) {
+                document.getElementById("shopMessage").textContent =
+                    "Bạn chưa có đủ XP. Hãy hoàn thành thêm nhiệm vụ nhé!";
+                return;
+            }
+
+            currentXP -= shieldPrice;
+            data.streakShields += 1;
+            earnXP(0);
+            renderStreak();
+
+            document.getElementById("shopMessage").textContent =
+                "🎉 Đổi thành công! Bạn nhận được 1 Khiên hồi sinh.";
+        }
+
+        // =====================================================
+        // 7. LỊCH SỬ VÀ STREAK
+        // =====================================================
+        function recordWeeklyProgress(xp) {
+            data.activityLog.push({ date: getToday(), tasks: 1, xp });
+
+            // Chỉ giữ 30 ngày gần nhất để dữ liệu không phình to
+            const cutoff = new Date();
+            cutoff.setDate(cutoff.getDate() - 30);
+            const cutoffKey = dateKey(cutoff);
+            data.activityLog = data.activityLog.filter(item => item.date >= cutoffKey);
+
+            saveData();
+        }
+
+        // Khi bỏ tick một nhiệm vụ, xóa luôn bản ghi tương ứng của hôm nay
+        function removeLastProgress(xp) {
+            const today = getToday();
+
+            for (let i = data.activityLog.length - 1; i >= 0; i--) {
+                const entry = data.activityLog[i];
+                if (entry.date === today && entry.xp === xp) {
+                    data.activityLog.splice(i, 1);
+                    return;
+                }
+            }
+        }
+
+        function recordActivity() {
+            const today = getToday();
+            if (data.lastActiveDate === today) return;
+
+            if (data.lastActiveDate) {
+                const lastDate = new Date(data.lastActiveDate + "T12:00:00");
+                const todayDate = new Date(today + "T12:00:00");
+                const daysPassed = Math.round((todayDate - lastDate) / 86400000);
+
+                if (daysPassed < 1) return; // Đồng hồ máy bị lùi: giữ nguyên
+
+                if (daysPassed === 1) {
+                    data.streak += 1;
+                } else if (daysPassed === 2 && data.streakShields > 0) {
+                    data.streakShields -= 1;
+                    data.streak += 1;
+
+                    const protectedDate = new Date(lastDate);
+                    protectedDate.setDate(protectedDate.getDate() + 1);
+                    const protectedKey = dateKey(protectedDate);
+                    if (!data.activeDates.includes(protectedKey)) data.activeDates.push(protectedKey);
+
+                    alert("🛡️ Khiên hồi sinh đã bảo vệ chuỗi Streak của bạn!");
+                } else {
+                    data.streak = 1;
+                }
+            } else {
+                data.streak = 1;
+            }
+
+            data.lastActiveDate = today;
+            if (!data.activeDates.includes(today)) data.activeDates.push(today);
+
+            renderStreak();
+            saveData();
+        }
+
+        // Streak hiển thị: nếu đã bỏ lỡ quá lâu thì về 0 (dù dữ liệu chưa cập nhật)
+        function getDisplayedStreak() {
+            if (!data.lastActiveDate) return 0;
+
+            const today = new Date(getToday() + "T12:00:00");
+            const last = new Date(data.lastActiveDate + "T12:00:00");
+            const daysPassed = Math.round((today - last) / 86400000);
+
+            if (daysPassed <= 1) return data.streak;
+            if (daysPassed === 2 && data.streakShields > 0) return data.streak;
+            return 0;
+        }
+
+        function renderStreak() {
+            const today = getToday();
+            const streak = getDisplayedStreak();
+
+            document.getElementById("streakCount").textContent = streak;
+
+            let message;
+            if (data.lastActiveDate === today) {
+                message = "Tuyệt vời! Bạn đã hoạt động hôm nay.";
+            } else if (streak > 0) {
+                message = "Hoàn thành một nhiệm vụ để duy trì chuỗi nhé!";
+            } else {
+                message = "Hãy bắt đầu một chuỗi mới ngay hôm nay nhé!";
+            }
+            document.getElementById("streakMessage").textContent = message;
+
+            const container = document.getElementById("streakDays");
+            container.innerHTML = "";
+
+            const weekdays = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+            const now = new Date();
+            const monday = new Date(now);
+            monday.setDate(now.getDate() - (now.getDay() + 6) % 7);
+
+            for (let i = 0; i < 7; i++) {
+                const date = new Date(monday);
+                date.setDate(monday.getDate() + i);
+
+                const completed = data.activeDates.includes(dateKey(date));
+                const day = document.createElement("div");
+                day.className = completed ? "day completed" : "day";
+
+                const name = document.createElement("span");
+                name.textContent = weekdays[i];
+
+                const mark = document.createElement("strong");
+                mark.textContent = completed ? "✓" : date.getDate();
+
+                day.append(name, mark);
+                container.appendChild(day);
+            }
+
+            document.getElementById("shieldCount").textContent = data.streakShields;
+        }
+
+        // =====================================================
+        // 8. NHIỆM VỤ HẰNG NGÀY
+        // =====================================================
+        // Sang ngày mới thì làm mới nhiệm vụ. Trả về true nếu có thay đổi.
+        function ensureToday() {
+            if (data.questDate === getToday()) return false;
+
+            data.questDate = getToday();
+            data.quests = questTemplates.map(() => false);
+            return true;
+        }
+
+        function renderQuests() {
+            const container = document.getElementById("questList");
+            container.innerHTML = "";
+
+            questTemplates.forEach((quest, index) => {
+                const item = document.createElement("div");
+                item.className = "quest-item";
+
+                const icon = document.createElement("div");
+                icon.className = "quest-icon";
+                icon.textContent = quest.icon;
+
+                const info = document.createElement("div");
+                info.className = "quest-info";
+
+                const title = document.createElement("h3");
+                title.textContent = quest.name;
+
+                const reward = document.createElement("span");
+                reward.textContent = `+${quest.reward} XP`;
+
+                info.append(title, reward);
+
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "quest-button";
+                button.textContent = data.quests[index] ? "Đã xong ✓" : "Hoàn thành";
+                button.disabled = Boolean(data.quests[index]);
+                button.onclick = () => completeQuest(index);
+
+                item.append(icon, info, button);
+                container.appendChild(item);
+            });
+        }
+
+        function completeQuest(index) {
+            if (data.quests[index]) return;
+
+            data.quests[index] = true;
+            data.completedTasks++;
+            currentXP += questTemplates[index].reward;
+
+            recordWeeklyProgress(questTemplates[index].reward);
+            recordActivity();
+            earnXP(0);
+            renderQuests();
+            renderWeeklyStats();
+        }
+
+        // =====================================================
+        // 9. MỤC TIÊU VÀ NHIỆM VỤ NHỎ
+        // =====================================================
+        function addGoal() {
+            const input = document.getElementById("goalInput");
+            const name = input.value.trim();
+
+            if (!name) {
+                alert("Bạn hãy nhập mục tiêu trước nhé!");
+                return;
+            }
+
+            data.goals.push({ name, tasks: [] });
+            input.value = "";
+
+            renderGoals();
+            updateBadges();
+            renderProfile();
+            saveData();
+        }
+
+        function editGoal(index) {
+            const newName = prompt("Nhập tên mục tiêu mới:", data.goals[index].name);
+            if (newName === null) return;
+
+            if (!newName.trim()) {
+                alert("Tên mục tiêu không được để trống!");
+                return;
+            }
+
+            data.goals[index].name = newName.trim();
+            renderGoals();
+            saveData();
+        }
+
+        function deleteGoal(index) {
+            if (!confirm("Bạn có chắc muốn xóa mục tiêu này không?")) return;
+
+            const completed = (data.goals[index].tasks || []).filter(task => task.done).length;
+            data.completedTasks = Math.max(0, data.completedTasks - completed);
+            currentXP = Math.max(0, currentXP - completed * MICROTASK_XP);
+
+            data.goals.splice(index, 1);
+
+            earnXP(0);
+            renderGoals();
+            renderProfile();
+        }
+
+        function addMicroTask(goalIndex, input) {
+            const name = input.value.trim();
+
+            if (!name) {
+                alert("Bạn hãy nhập nhiệm vụ nhỏ nhé!");
+                return;
+            }
+
+            data.goals[goalIndex].tasks.push({ name, done: false });
+            renderGoals();
+            saveData();
+        }
+
+        function deleteMicroTask(goalIndex, taskIndex) {
+            const task = data.goals[goalIndex].tasks[taskIndex];
+            if (!task) return;
+
+            if (task.done) {
+                data.completedTasks = Math.max(0, data.completedTasks - 1);
+                currentXP = Math.max(0, currentXP - MICROTASK_XP);
+                removeLastProgress(MICROTASK_XP);
+            }
+
+            data.goals[goalIndex].tasks.splice(taskIndex, 1);
+
+            earnXP(0);
+            renderGoals();
+            renderWeeklyStats();
+            renderProfile();
+        }
+
+        function toggleTask(goalIndex, taskIndex, checked) {
+            const task = data.goals[goalIndex].tasks[taskIndex];
+            if (task.done === checked) return;
+
+            task.done = checked;
+
+            if (checked) {
+                data.completedTasks++;
+                currentXP += MICROTASK_XP;
+                recordWeeklyProgress(MICROTASK_XP);
+                recordActivity();
+            } else {
+                data.completedTasks = Math.max(0, data.completedTasks - 1);
+                currentXP = Math.max(0, currentXP - MICROTASK_XP);
+                removeLastProgress(MICROTASK_XP);
+            }
+
+            earnXP(0);
+            renderGoals();
+            renderWeeklyStats();
+            renderProfile();
+        }
+
+        function renderGoals() {
+            const container = document.getElementById("goalList");
+            container.innerHTML = "";
+
+            data.goals.forEach((goal, i) => {
+                const item = document.createElement("div");
+                item.className = "goal-item";
+
+                const title = document.createElement("strong");
+                title.textContent = "🎯 " + goal.name;
+
+                const actions = document.createElement("div");
+                actions.className = "goal-actions";
+
+                const editButton = document.createElement("button");
+                editButton.type = "button";
+                editButton.textContent = "✏️ Sửa";
+                editButton.onclick = () => editGoal(i);
+
+                const deleteButton = document.createElement("button");
+                deleteButton.type = "button";
+                deleteButton.textContent = "🗑️ Xóa";
+                deleteButton.onclick = () => deleteGoal(i);
+
+                actions.append(editButton, deleteButton);
+
+                const tasks = goal.tasks;
+                const total = tasks.length;
+                const done = tasks.filter(task => task.done).length;
+                const percent = total ? Math.round(done / total * 100) : 0;
+
+                const status = document.createElement("span");
+                if (!total) {
+                    status.textContent = "🌱 Hãy thêm nhiệm vụ nhỏ đầu tiên";
+                } else if (done === total) {
+                    status.textContent = `🎉 Hoàn thành tất cả ${total} nhiệm vụ!`;
+                } else {
+                    status.textContent = `${done}/${total} nhiệm vụ đã hoàn thành`;
+                }
+
+                const progressBar = document.createElement("div");
+                progressBar.className = "goal-progress";
+                const progress = document.createElement("div");
+                progress.className = "goal-progress-fill";
+                progress.style.width = percent + "%";
+                progressBar.appendChild(progress);
+
+                const percentText = document.createElement("small");
+                percentText.className = "goal-percent";
+                percentText.textContent = percent + "% hoàn thành";
+
+                const form = document.createElement("div");
+                form.className = "microtask-form";
+
+                const input = document.createElement("input");
+                input.type = "text";
+                input.placeholder = "Nhập nhiệm vụ nhỏ...";
+                input.maxLength = 120;
+                input.addEventListener("keydown", event => {
+                    if (event.key === "Enter") {
+                        event.preventDefault();
+                        addMicroTask(i, input);
+                    }
+                });
+
+                const button = document.createElement("button");
+                button.type = "button";
+                button.textContent = "+ Thêm nhiệm vụ";
+                button.onclick = () => addMicroTask(i, input);
+
+                form.append(input, button);
+
+                const taskList = document.createElement("div");
+                taskList.className = "microtask-list";
+
+                tasks.forEach((task, j) => {
+                    const row = document.createElement("div");
+                    row.className = task.done ? "microtask-item done" : "microtask-item";
+
+                    const checkbox = document.createElement("input");
+                    checkbox.type = "checkbox";
+                    checkbox.checked = Boolean(task.done);
+                    checkbox.setAttribute("aria-label", "Hoàn thành: " + task.name);
+                    checkbox.onchange = () => toggleTask(i, j, checkbox.checked);
+
+                    const taskText = document.createElement("span");
+                    taskText.textContent = task.name;
+
+                    const remove = document.createElement("button");
+                    remove.type = "button";
+                    remove.className = "microtask-delete";
+                    remove.textContent = "✕";
+                    remove.title = "Xóa nhiệm vụ này";
+                    remove.setAttribute("aria-label", "Xóa nhiệm vụ: " + task.name);
+                    remove.onclick = () => deleteMicroTask(i, j);
+
+                    row.append(checkbox, taskText, remove);
+                    taskList.appendChild(row);
+                });
+
+                item.append(title, actions, status, progressBar, percentText, form, taskList);
+                container.appendChild(item);
+            });
+        }
+
+        // =====================================================
+        // 10. HUY HIỆU (lưu vĩnh viễn trong dữ liệu người dùng)
+        // =====================================================
+        const badgeIds = ["badge-task", "badge-goal", "badge-level"];
+
+        function renderBadges() {
+            badgeIds.forEach(id => {
+                const badge = document.getElementById(id);
+                if (!badge) return;
+
+                const unlocked = data.unlockedBadges.includes(id);
+                badge.classList.toggle("unlocked", unlocked);
+
+                const small = badge.querySelector("small");
+                if (small) small.textContent = unlocked ? "Đã mở khóa ✓" : "Chưa mở khóa";
+            });
+        }
+
+        function updateBadges() {
+            let changed = false;
+
+            const check = (id, condition) => {
+                if (condition && !data.unlockedBadges.includes(id)) {
+                    data.unlockedBadges.push(id);
+                    changed = true;
+                }
+            };
+
+            check("badge-task", data.completedTasks >= 5);
+            check("badge-goal", data.goals.length >= 3);
+            check("badge-level", currentXP >= levelRanks[1].xp);
+
+            if (changed) {
+                renderBadges();
+                saveData();
+            }
+        }
+
+        // =====================================================
+        // 11. THỐNG KÊ 7 NGÀY
+        // =====================================================
+        function renderWeeklyStats() {
+            const today = new Date(getToday() + "T12:00:00");
+            const days = [];
+
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date(today);
+                date.setDate(today.getDate() - i);
+                days.push(dateKey(date));
+            }
+
+            const weeklyLog = data.activityLog.filter(item => days.includes(item.date));
+            const totalTasks = weeklyLog.reduce((sum, item) => sum + (Number(item.tasks) || 0), 0);
+            const totalXP = weeklyLog.reduce((sum, item) => sum + (Number(item.xp) || 0), 0);
+            const activeDays = new Set(weeklyLog.map(item => item.date)).size;
+
+            document.getElementById("weeklyTasks").textContent = totalTasks;
+            document.getElementById("weeklyXP").textContent = totalXP;
+            document.getElementById("weeklyDays").textContent = activeDays;
+
+            const chart = document.getElementById("weeklyChart");
+            chart.innerHTML = "";
+
+            const dayNames = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+
+            days.forEach(dateString => {
+                const dayXP = weeklyLog
+                    .filter(item => item.date === dateString)
+                    .reduce((sum, item) => sum + (Number(item.xp) || 0), 0);
+
+                const date = new Date(dateString + "T12:00:00");
+                const height = dayXP > 0 ? Math.max(8, Math.min(dayXP, 100)) : 4;
+
+                const column = document.createElement("div");
+                column.className = "chart-column";
+
+                const bar = document.createElement("div");
+                bar.className = "chart-bar";
+                bar.style.height = height + "px";
+
+                const label = document.createElement("span");
+                label.textContent = dayNames[date.getDay()];
+
+                const value = document.createElement("small");
+                value.textContent = dayXP + " XP";
+
+                column.append(value, bar, label);
+                chart.appendChild(column);
+            });
+        }
+
+        // =====================================================
+        // 12. HỒ SƠ
+        // =====================================================
+        function saveProfileName() {
+            const newName = document.getElementById("usernameInput").value.trim();
+
+            if (!newName) {
+                alert("Bạn hãy nhập tên trước khi lưu nhé!");
+                return;
+            }
+
+            data.username = newName;
+            renderProfile();
+            saveData();
+        }
+
+        function renderProfile() {
+            if (!currentUser) return;
+
+            document.getElementById("profileName").textContent = data.username;
+            document.getElementById("playerName").textContent = data.username;
+
+            // Không ghi đè khi người dùng đang gõ trong ô tên
+            const usernameInput = document.getElementById("usernameInput");
+            if (document.activeElement !== usernameInput) usernameInput.value = data.username;
+
+            document.getElementById("profileEmail").textContent = currentUser.email || "Chưa có email";
+            document.getElementById("profileXP").textContent = currentXP;
+            document.getElementById("profileStreak").textContent = getDisplayedStreak();
+            document.getElementById("profileGoals").textContent = data.goals.length;
+            document.getElementById("profileTasks").textContent = data.completedTasks;
+
+            updatePlayerTitle();
+        }
+
+        // =====================================================
+        // 13. NẠP GIAO DIỆN SAU KHI TÀI KHOẢN ĐƯỢC XÁC THỰC
+        // =====================================================
+        function loadData() {
+            ensureToday();
+
+            earnXP(0);
+            renderStreak();
+            renderQuests();
+            renderGoals();
+            renderBadges();
+            renderWeeklyStats();
+            renderProfile();
+            saveData();
+        }
+
+        // Qua nửa đêm khi vẫn mở trang → làm mới nhiệm vụ và streak
+        setInterval(() => {
+            if (!currentUser) return;
+
+            if (ensureToday()) {
+                renderQuests();
+                renderWeeklyStats();
+                saveData();
+            }
+            renderStreak();
+        }, 60000);
+
+        // =====================================================
+        // 14. ĐỒNG HỒ TẬP TRUNG
+        // =====================================================
+        const TIMER_DEFAULT_SECONDS = 120;
+        const TIMER_REWARD_XP = 5;
+
+        let timerRemaining = TIMER_DEFAULT_SECONDS;
+        let timerEndAt = 0;
+        let timerInterval = null;
+        let timerRunning = false;
+
+        // Đọc số phút từ ô nhập (1–180)
+        function getSelectedTime() {
+            const input = document.getElementById("timerMinutes");
+            if (!input) return TIMER_DEFAULT_SECONDS;
+
+            const minutes = Number(input.value);
+
+            if (!Number.isInteger(minutes) || minutes < 1 || minutes > 180) {
+                alert("Vui lòng nhập số phút là số nguyên từ 1 đến 180 nhé!");
+                return null;
+            }
+
+            return minutes * 60;
+        }
+
+        function updateTimerDisplay() {
+            const display = document.getElementById("timerDisplay");
+            if (!display) return;
+
+            const hours = Math.floor(timerRemaining / 3600);
+            const minutes = Math.floor((timerRemaining % 3600) / 60);
+            const seconds = timerRemaining % 60;
+            const pad = value => String(value).padStart(2, "0");
+
+            display.textContent = hours > 0
+                ? `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
+                : `${pad(minutes)}:${pad(seconds)}`;
+        }
+
+        function setTimerControls(running) {
+            document.getElementById("timerStartBtn").disabled = running;
+            document.getElementById("timerPauseBtn").disabled = !running;
+            document.getElementById("timerMinutes").disabled = running;
+            document.getElementById("timerDisplay").classList.toggle("running", running);
+        }
+
+        function stopTimerInterval() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timerRunning = false;
+        }
+
+        // Tính theo mốc thời gian thực nên không bị chậm khi tab chạy nền
+        function tickTimer() {
+            timerRemaining = Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000));
+            updateTimerDisplay();
+
+            if (timerRemaining <= 0) completeTimer();
+        }
+
+        function startTimer() {
+            if (timerRunning) return;
+
+            if (timerRemaining <= 0) {
+                const selectedTime = getSelectedTime();
+                if (selectedTime === null) return;
+
+                timerRemaining = selectedTime;
+                updateTimerDisplay();
+            }
+
+            timerRunning = true;
+            timerEndAt = Date.now() + timerRemaining * 1000;
+
+            document.getElementById("timerMessage").textContent = "🌱 Bạn đang tiến thêm một bước rồi!";
+            setTimerControls(true);
+
+            timerInterval = setInterval(tickTimer, 250);
+        }
+
+        function pauseTimer() {
+            if (!timerRunning) return;
+
+            tickTimer();                       // chốt lại thời gian còn lại
+            if (!timerRunning) return;         // vừa hết giờ
+
+            stopTimerInterval();
+            setTimerControls(false);
+            document.getElementById("timerMessage").textContent =
+                "⏸ Đã tạm dừng. Nghỉ một chút cũng không sao nhé!";
+        }
+
+        function resetTimer() {
+            const wasRunning = timerRunning;
+            const selectedTime = getSelectedTime();
+            if (selectedTime === null) return;
+
+            stopTimerInterval();
+
+            timerRemaining = selectedTime;
+            updateTimerDisplay();
+            setTimerControls(false);
+
+            document.getElementById("timerMessage").textContent = wasRunning
+                ? "🌱 Đã làm lại. Sẵn sàng bắt đầu lại từ những bước nhỏ?"
+                : "🌱 Sẵn sàng bắt đầu lại từ những bước nhỏ?";
+        }
+
+        function completeTimer() {
+            stopTimerInterval();
+            timerRemaining = 0;
+            updateTimerDisplay();
+            setTimerControls(false);
+
+            let message = "🎉 Tuyệt vời! Bạn đã hoàn thành phiên tập trung. Hãy tự hào về mình nhé!";
+
+            // Thưởng XP một lần mỗi ngày để tránh lạm dụng
+            if (currentUser && data.timerRewardDate !== getToday()) {
+                data.timerRewardDate = getToday();
+                data.completedTasks++;
+                currentXP += TIMER_REWARD_XP;
+
+                recordWeeklyProgress(TIMER_REWARD_XP);
+                recordActivity();
+                earnXP(0);
+                renderWeeklyStats();
+                renderProfile();
+
+                message += ` (+${TIMER_REWARD_XP} XP)`;
+            }
+
+            document.getElementById("timerMessage").textContent = message;
+        }
+
+        function changeTimerDuration() {
+            if (timerRunning) return;
+
+            const selectedTime = getSelectedTime();
+            if (selectedTime === null) return;
+
+            timerRemaining = selectedTime;
+            updateTimerDisplay();
+            document.getElementById("timerMessage").textContent = "🌱 Thời gian đã được cập nhật. Bạn sẵn sàng chưa?";
+        }
+
+        // Dừng đồng hồ mà không thưởng XP (dùng khi đăng xuất)
+        function stopTimerSilently() {
+            stopTimerInterval();
+            timerRemaining = TIMER_DEFAULT_SECONDS;
+
+            const input = document.getElementById("timerMinutes");
+            if (input) input.value = TIMER_DEFAULT_SECONDS / 60;
+
+            updateTimerDisplay();
+            setTimerControls(false);
+
+            const message = document.getElementById("timerMessage");
+            if (message) message.textContent = "Chọn một việc nhỏ và bắt đầu hành trình nhé!";
+        }
+
+        // =====================================================
+        // 15. KHỞI ĐỘNG
+        // =====================================================
+        function bindEnter(id, action) {
+            const element = document.getElementById(id);
+            if (!element) return;
+
+            element.addEventListener("keydown", event => {
+                if (event.key === "Enter") {
+                    event.preventDefault();
+                    action();
+                }
+            });
+        }
+
+        function initializeApp() {
+            bindEnter("goalInput", addGoal);
+            bindEnter("usernameInput", saveProfileName);
+
+            const timerInput = document.getElementById("timerMinutes");
+            timerInput.addEventListener("change", changeTimerDuration);
+            bindEnter("timerMinutes", () => timerInput.blur());
+
+            document.getElementById("syncStatus").addEventListener("click", retrySync);
+
+            // Có mạng trở lại → tự thử đồng bộ lại
+            window.addEventListener("online", () => {
+                if (document.getElementById("syncStatus").classList.contains("error")) retrySync();
+            });
+
+            updateTimerDisplay();
+
+            // Bắt đầu kiểm tra phiên đăng nhập khi toàn bộ hàm giao diện đã sẵn sàng
+            if (typeof initializeAuth === "function") {
+                initializeAuth();
+            } else {
+                document.getElementById("appLoading").hidden = true;
+                document.getElementById("authScreen").hidden = false;
+                document.getElementById("authMessage").textContent =
+                    "Không tải được tệp supabase.js. Hãy kiểm tra lại tệp và tải lại trang.";
+                document.getElementById("authMessage").className = "error";
+            }
+        }
+
+        initializeApp();
+    </script>
+</body>
+</html>
